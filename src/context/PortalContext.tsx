@@ -25,6 +25,7 @@ interface PortalContextValue {
   adminChecking: boolean;
   signingIn: boolean;
   authError: string | null;
+  portalNotice: string | null;
   loginWithGoogle: () => Promise<void>;
   logoutAdmin: () => Promise<void>;
   articles: FirestoreArticle[];
@@ -77,6 +78,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [adminChecking, setAdminChecking] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [portalNotice, setPortalNotice] = useState<string | null>(null);
 
   const [articles, setArticles] = useState<FirestoreArticle[]>(FALLBACK_ARTICLES);
   const [agendas, setAgendas] = useState<FirestoreAgenda[]>(FALLBACK_AGENDAS);
@@ -91,8 +93,14 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   const refreshPortalData = useCallback(async () => {
     setLoadingPortal(true);
+    setPortalNotice(null);
     try {
       const data = await fetchPublicPortalData();
+      if (data.rulesPending) {
+        setPortalNotice(
+          'Aturan Firestore Rules pada proyek web-desa-80ea4 belum dipublikasikan. Salin isi firestore.rules lalu tempel & klik Publish di Firebase Console -> Firestore Database -> Rules.'
+        );
+      }
       setHasFirestoreArticles(data.articles.length > 0);
       setHasFirestoreAgendas(data.agendas.length > 0);
       setHasFirestoreAlbums(data.albums.length > 0);
@@ -103,7 +111,14 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setAlbums(data.albums.length > 0 ? data.albums : FALLBACK_ALBUMS);
       setSettings(data.settings || DEFAULT_SETTINGS);
     } catch (err) {
-      console.error('Gagal memuat data portal dari Firestore:', err);
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.includes('Missing or insufficient permissions') || msg.includes('permission-denied')) {
+        setPortalNotice(
+          'Aturan Firestore Rules pada proyek web-desa-80ea4 belum dipublikasikan. Salin isi firestore.rules lalu tempel & klik Publish di Firebase Console -> Firestore Database -> Rules.'
+        );
+      } else {
+        console.warn('Menggunakan data awal portal karena Firestore belum dapat diakses:', msg);
+      }
     } finally {
       setLoadingPortal(false);
     }
@@ -201,6 +216,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         adminChecking,
         signingIn,
         authError,
+        portalNotice,
         loginWithGoogle,
         logoutAdmin,
         articles,

@@ -36,6 +36,7 @@ import {
   slugifyText,
   updateComplaintAdmin,
 } from '../lib/portalService';
+import firestoreRulesText from '../../firestore.rules?raw';
 import { DesaIcon } from './Icons';
 
 interface AdminPortalProps {
@@ -77,6 +78,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
     adminChecking,
     signingIn,
     authError,
+    portalNotice,
     loginWithGoogle,
     logoutAdmin,
     articles,
@@ -94,6 +96,15 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
   const [notice, setNotice] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [uidCopied, setUidCopied] = useState(false);
+  const [rulesCopied, setRulesCopied] = useState(false);
+
+  const handleCopyRules = () => {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(firestoreRulesText).catch(() => undefined);
+    }
+    setRulesCopied(true);
+    setTimeout(() => setRulesCopied(false), 2500);
+  };
 
   // Admin-only collections
   const [complaints, setComplaints] = useState<ComplaintRecord[]>([]);
@@ -285,6 +296,32 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
           <p className="m-0 text-[0.94rem] text-[var(--ink)] leading-relaxed">
             Masuk menggunakan akun Google resmi perangkat desa untuk menambah atau menyunting berita, agenda kegiatan, galeri proyek, data penduduk, serta menindaklanjuti laporan warga.
           </p>
+
+          {portalNotice && (
+            <div className="p-3.5 rounded-[8px] border border-[#efc496] bg-[#fff1e0] text-[0.84rem] text-[var(--ink)] space-y-2.5">
+              <div className="font-semibold">Firestore Rules (web-desa-80ea4) belum dipublikasikan</div>
+              <p className="m-0 text-[var(--ink-soft)] leading-relaxed">{portalNotice}</p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={handleCopyRules}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] border border-[var(--line)] bg-white hover:bg-[var(--kabut)] text-[var(--ink)] text-[0.8rem] font-semibold cursor-pointer"
+                >
+                  <DesaIcon name={rulesCopied ? 'check' : 'copy'} className="w-3.5 h-3.5 text-[var(--sawah)]" />
+                  <span>{rulesCopied ? 'Rules Tersalin!' : 'Salin firestore.rules'}</span>
+                </button>
+                <a
+                  href="https://console.firebase.google.com/project/web-desa-80ea4/firestore/rules"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[5px] bg-[var(--sawah)] hover:bg-[var(--sawah-dark)] text-white text-[0.8rem] font-semibold no-underline"
+                >
+                  <DesaIcon name="external-link" className="w-3.5 h-3.5" />
+                  <span>Buka Firestore Rules</span>
+                </a>
+              </div>
+            </div>
+          )}
 
           {authError && (
             <div
@@ -955,6 +992,40 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
           </button>
         </div>
       </div>
+
+      {/* Firestore Rules Setup Notice */}
+      {portalNotice && (
+        <div
+          role="alert"
+          className="p-4 rounded-[10px] border border-[var(--genteng)] bg-[#fdf1ef] flex flex-wrap items-center justify-between gap-4"
+        >
+          <div className="min-w-0 flex-1">
+            <strong className="block text-[0.94rem] text-[var(--ink)]">
+              Perlu Publikasikan Aturan Keamanan Firestore
+            </strong>
+            <p className="m-0 mt-0.5 text-[0.86rem] text-[var(--ink-soft)]">{portalNotice}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleCopyRules}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[6px] border border-[var(--line)] bg-white hover:bg-[var(--kabut)] text-[var(--ink)] text-[0.84rem] font-semibold cursor-pointer whitespace-nowrap"
+            >
+              <DesaIcon name={rulesCopied ? 'check' : 'copy'} className="w-4 h-4 text-[var(--sawah)]" />
+              <span>{rulesCopied ? 'Rules Tersalin!' : 'Salin firestore.rules'}</span>
+            </button>
+            <a
+              href="https://console.firebase.google.com/project/web-desa-80ea4/firestore/rules"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[6px] bg-[var(--genteng)] hover:bg-[#a73120] text-white text-[0.84rem] font-semibold no-underline whitespace-nowrap"
+            >
+              <DesaIcon name="external-link" className="w-4 h-4" />
+              <span>Buka Firestore Rules</span>
+            </a>
+          </div>
+        </div>
+      )}
 
       {/* Starter Data Import Prompt */}
       {needsInitialSeed && (

@@ -106,6 +106,32 @@ export function makeSafeDocId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${rand}`.replace(/[^a-zA-Z0-9_-]/g, '');
 }
 
+function isOfflineFirestoreError(error: unknown): boolean {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code || '')
+      : '';
+  const msg = error instanceof Error ? error.message : String(error);
+  return (
+    code === 'unavailable' ||
+    msg.includes('the client is offline') ||
+    msg.includes('Failed to get document because the client is offline')
+  );
+}
+
+function isPermissionDeniedError(error: unknown): boolean {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code || '')
+      : '';
+  const msg = error instanceof Error ? error.message : String(error);
+  return (
+    code === 'permission-denied' ||
+    msg.includes('Missing or insufficient permissions') ||
+    msg.includes('PERMISSION_DENIED')
+  );
+}
+
 export async function checkIsUserAdmin(
   uid: string | undefined,
   email: string | null | undefined,
@@ -120,6 +146,10 @@ export async function checkIsUserAdmin(
     const snap = await getDoc(doc(db, 'admins', uid));
     return snap.exists();
   } catch (error) {
+    if (isOfflineFirestoreError(error)) {
+      console.warn('Firestore offline saat memeriksa status admin.');
+      return false;
+    }
     handleFirestoreError(error, OperationType.GET, path);
   }
 }
@@ -129,6 +159,7 @@ export async function fetchPublicPortalData(): Promise<{
   agendas: FirestoreAgenda[];
   albums: FirestoreAlbum[];
   settings: SiteSettingsData | null;
+  rulesPending?: boolean;
 }> {
   let articles: FirestoreArticle[] = [];
   let agendas: FirestoreAgenda[] = [];
@@ -164,7 +195,15 @@ export async function fetchPublicPortalData(): Promise<{
       };
     });
   } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, 'articles');
+    if (isPermissionDeniedError(error)) {
+      console.warn('Aturan Firestore pada proyek web-desa-80ea4 belum dipublikasikan (articles).');
+      return { articles, agendas, albums, settings, rulesPending: true };
+    }
+    if (!isOfflineFirestoreError(error)) {
+      handleFirestoreError(error, OperationType.LIST, 'articles');
+    }
+    console.warn('Firestore offline saat memuat articles, menggunakan data awal.');
+    return { articles, agendas, albums, settings };
   }
 
   try {
@@ -190,7 +229,15 @@ export async function fetchPublicPortalData(): Promise<{
       };
     });
   } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, 'agendas');
+    if (isPermissionDeniedError(error)) {
+      console.warn('Aturan Firestore pada proyek web-desa-80ea4 belum dipublikasikan (agendas).');
+      return { articles, agendas, albums, settings, rulesPending: true };
+    }
+    if (!isOfflineFirestoreError(error)) {
+      handleFirestoreError(error, OperationType.LIST, 'agendas');
+    }
+    console.warn('Firestore offline saat memuat agendas, menggunakan data awal.');
+    return { articles, agendas, albums, settings };
   }
 
   try {
@@ -219,7 +266,15 @@ export async function fetchPublicPortalData(): Promise<{
       };
     });
   } catch (error) {
-    handleFirestoreError(error, OperationType.LIST, 'albums');
+    if (isPermissionDeniedError(error)) {
+      console.warn('Aturan Firestore pada proyek web-desa-80ea4 belum dipublikasikan (albums).');
+      return { articles, agendas, albums, settings, rulesPending: true };
+    }
+    if (!isOfflineFirestoreError(error)) {
+      handleFirestoreError(error, OperationType.LIST, 'albums');
+    }
+    console.warn('Firestore offline saat memuat albums, menggunakan data awal.');
+    return { articles, agendas, albums, settings };
   }
 
   try {
@@ -248,7 +303,14 @@ export async function fetchPublicPortalData(): Promise<{
       };
     }
   } catch (error) {
-    handleFirestoreError(error, OperationType.GET, 'siteSettings/main');
+    if (isPermissionDeniedError(error)) {
+      console.warn('Aturan Firestore pada proyek web-desa-80ea4 belum dipublikasikan (siteSettings).');
+      return { articles, agendas, albums, settings, rulesPending: true };
+    }
+    if (!isOfflineFirestoreError(error)) {
+      handleFirestoreError(error, OperationType.GET, 'siteSettings/main');
+    }
+    console.warn('Firestore offline saat memuat siteSettings/main, menggunakan data awal.');
   }
 
   return { articles, agendas, albums, settings };
