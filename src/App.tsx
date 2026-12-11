@@ -1,19 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  AGENDA_LIST,
-  ALBUM_LIST,
-  BERITA_LIST,
   IDENTITAS,
   IMG_BALAI,
   KATEGORI_LIST,
   MAIN_MENUS,
-  NO_PENTING_LIST,
   RouteView,
   SAMBUTAN_KADES,
   TOP_LINKS,
   VIDEO_LIST,
   getMenuIconName,
 } from './data/portalData';
+import { usePortal } from './context/PortalContext';
+import { AdminPortal } from './components/AdminPortal';
 import { DesaIcon } from './components/Icons';
 import { InnerPages } from './components/InnerPages';
 import { PengaduanWidget } from './components/PengaduanWidget';
@@ -29,6 +27,7 @@ function formatTanggalHariIni(): string {
 }
 
 export default function App() {
+  const { user, isAdmin, articles, agendas, albums, settings } = usePortal();
   const [route, setRoute] = useState<RouteView>({ page: 'home' });
   const [scrolled, setScrolled] = useState(false);
   const [showBackTop, setShowBackTop] = useState(false);
@@ -39,7 +38,8 @@ export default function App() {
   const [openDesktopMenuId, setOpenDesktopMenuId] = useState<number | null>(null);
 
   // Hero slider state
-  const headlineSlides = BERITA_LIST.filter((b) => b.headline);
+  const headlineSlides = articles.filter((b) => b.headline);
+  const effectiveHeadlineSlides = headlineSlides.length > 0 ? headlineSlides : articles.slice(0, 2);
   const [slideIdx, setSlideIdx] = useState(0);
   const [sliderPaused, setSliderPaused] = useState(false);
   const touchStartX = useRef(0);
@@ -126,7 +126,7 @@ export default function App() {
 
   // 6.5s crossfade auto-advance
   useEffect(() => {
-    if (route.page !== 'home' || sliderPaused || headlineSlides.length <= 1) return;
+    if (route.page !== 'home' || sliderPaused || effectiveHeadlineSlides.length <= 1) return;
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia &&
@@ -134,10 +134,10 @@ export default function App() {
     if (prefersReduced) return;
 
     const timer = window.setInterval(() => {
-      setSlideIdx((prev) => (prev + 1) % headlineSlides.length);
+      setSlideIdx((prev) => (prev + 1) % effectiveHeadlineSlides.length);
     }, 6500);
     return () => window.clearInterval(timer);
-  }, [route.page, sliderPaused, headlineSlides.length]);
+  }, [route.page, sliderPaused, effectiveHeadlineSlides.length]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -146,11 +146,11 @@ export default function App() {
   };
 
   const quickMenus = MAIN_MENUS.filter((m) => m.route.page !== 'home').slice(0, 6);
-  const latestHeroNews = BERITA_LIST.slice(0, 4);
-  const pengumumanNews = BERITA_LIST.filter((b) => b.kategoriId === 1).slice(0, 3);
-  const popularNews = [...BERITA_LIST].sort((a, b) => b.dibaca - a.dibaca).slice(0, 5);
-  const randomNews = [BERITA_LIST[2], BERITA_LIST[5], BERITA_LIST[0], BERITA_LIST[4], BERITA_LIST[1]];
-  const sambutanExcerpt = SAMBUTAN_KADES.isi.join(' ').slice(0, 520).trim() + '...';
+  const latestHeroNews = articles.slice(0, 4);
+  const pengumumanNews = articles.filter((b) => b.kategoriId === 1).slice(0, 3);
+  const popularNews = [...articles].sort((a, b) => b.dibaca - a.dibaca).slice(0, 5);
+  const randomNews = articles.slice(0, 5);
+  const sambutanExcerpt = settings.sambutanIsi.join(' ').slice(0, 520).trim() + '...';
 
   const isMenuActive = (item: (typeof MAIN_MENUS)[number]) => {
     if (item.route.page === route.page) {
@@ -186,7 +186,11 @@ export default function App() {
       <div className="rounded-[10px] overflow-hidden border border-[var(--line)] bg-[var(--sawah-dark)] text-white">
         <button
           type="button"
-          onClick={() => navigate({ page: 'lihatdetailagenda', slug: AGENDA_LIST[0].slug })}
+          onClick={() =>
+            agendas[0]
+              ? navigate({ page: 'lihatdetailagenda', slug: agendas[0].slug })
+              : navigate({ page: 'detailagenda' })
+          }
           className="w-full text-left border-0 p-0 bg-transparent cursor-pointer block"
         >
           <div className="relative aspect-[16/9]">
@@ -239,7 +243,7 @@ export default function App() {
         <div className="p-4" role="tabpanel">
           <ul className="list-none m-0 p-0 divide-y divide-[var(--kabut)]">
             {(activeTab === 'terbaru'
-              ? BERITA_LIST.slice(0, 5)
+              ? articles.slice(0, 5)
               : activeTab === 'populer'
                 ? popularNews
                 : randomNews
@@ -279,7 +283,7 @@ export default function App() {
         </h3>
         <div className="flex flex-wrap gap-2">
           {KATEGORI_LIST.map((kat) => {
-            const count = BERITA_LIST.filter((b) => b.kategoriId === kat.id).length;
+            const count = articles.filter((b) => b.kategoriId === kat.id).length;
             return (
               <button
                 key={kat.id}
@@ -304,7 +308,7 @@ export default function App() {
           Nomor telepon penting
         </h3>
         <ul className="list-none m-0 p-0 divide-y divide-[var(--kabut)]">
-          {NO_PENTING_LIST.map((np) => (
+          {settings.noPenting.map((np) => (
             <li
               key={`${np.nama}-${np.telp}`}
               className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 py-2.5 first:pt-0 last:pb-0"
@@ -357,20 +361,30 @@ export default function App() {
               </nav>
             </div>
 
-            <div className="flex items-center gap-1.5" aria-label="Media sosial desa">
-              {IDENTITAS.socials.map((soc) => (
-                <a
-                  key={soc.id}
-                  href={soc.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={soc.label}
-                  title={soc.label}
-                  className="w-7 h-7 rounded-full inline-flex items-center justify-center bg-white/10 text-white/85 hover:bg-[var(--padi)] hover:text-[var(--ink)] transition-colors"
-                >
-                  <DesaIcon name={soc.id} className="w-3.5 h-3.5" />
-                </a>
-              ))}
+            <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-1.5" aria-label="Media sosial desa">
+                {IDENTITAS.socials.map((soc) => (
+                  <a
+                    key={soc.id}
+                    href={soc.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={soc.label}
+                    title={soc.label}
+                    className="w-7 h-7 rounded-full inline-flex items-center justify-center bg-white/10 text-white/85 hover:bg-[var(--padi)] hover:text-[var(--ink)] transition-colors"
+                  >
+                    <DesaIcon name={soc.id} className="w-3.5 h-3.5" />
+                  </a>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate({ page: 'admin' })}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[5px] bg-[var(--padi)] text-[var(--ink)] hover:bg-[#f0c24d] text-[0.78rem] font-bold border-0 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+              >
+                <DesaIcon name={user && isAdmin ? 'settings' : 'lock'} className="w-3.5 h-3.5" />
+                <span>{user && isAdmin ? 'Dashboard Admin' : 'Login Admin'}</span>
+              </button>
             </div>
           </div>
         </div>
@@ -386,13 +400,13 @@ export default function App() {
               type="button"
               onClick={() => navigate({ page: 'home' })}
               className="inline-flex items-center gap-3 shrink-0 bg-transparent border-0 p-0 cursor-pointer text-left"
-              aria-label={`Beranda ${IDENTITAS.nama}`}
+              aria-label={`Beranda ${settings.nama}`}
             >
               <span className="w-10 h-10 rounded-[8px] bg-[var(--sawah)] text-[var(--padi)] flex items-center justify-center font-[family-name:var(--font-serif)] text-[1.25rem]">
                 B
               </span>
               <span className="font-[family-name:var(--font-serif)] text-[1.35rem] text-[var(--sawah-deep)] whitespace-nowrap">
-                {IDENTITAS.nama}
+                {settings.nama}
               </span>
             </button>
 
@@ -686,6 +700,16 @@ export default function App() {
                     </li>
                   );
                 })}
+                <li className="border-b border-[var(--kabut)]">
+                  <button
+                    type="button"
+                    onClick={() => navigate({ page: 'admin' })}
+                    className="w-full text-left px-4 py-3 font-bold text-[var(--sawah)] bg-[var(--kabut)]/50 border-0 cursor-pointer inline-flex items-center gap-2"
+                  >
+                    <DesaIcon name={user && isAdmin ? 'settings' : 'lock'} className="w-4 h-4" />
+                    <span>{user && isAdmin ? 'Dashboard Admin' : 'Login Admin Desa'}</span>
+                  </button>
+                </li>
               </ul>
             </nav>
           </aside>
@@ -715,14 +739,14 @@ export default function App() {
                       if (Math.abs(diff) > 40) {
                         setSlideIdx((prev) =>
                           diff > 0
-                            ? (prev + 1) % headlineSlides.length
-                            : (prev - 1 + headlineSlides.length) % headlineSlides.length
+                            ? (prev + 1) % effectiveHeadlineSlides.length
+                            : (prev - 1 + effectiveHeadlineSlides.length) % effectiveHeadlineSlides.length
                         );
                       }
                     }}
                   >
-                    {headlineSlides.map((s, idx) => {
-                      const isActive = idx === slideIdx;
+                    {effectiveHeadlineSlides.map((s, idx) => {
+                      const isActive = idx === slideIdx % effectiveHeadlineSlides.length;
                       return (
                         <article
                           key={s.id}
@@ -777,7 +801,11 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() =>
-                          setSlideIdx((prev) => (prev - 1 + headlineSlides.length) % headlineSlides.length)
+                          setSlideIdx(
+                            (prev) =>
+                              (prev - 1 + effectiveHeadlineSlides.length) %
+                              effectiveHeadlineSlides.length
+                          )
                         }
                         aria-label="Slide sebelumnya"
                         className="w-[38px] h-[38px] rounded-full border border-white/30 bg-[#0f2f24]/70 hover:bg-[var(--padi)] hover:text-[var(--ink)] text-white inline-flex items-center justify-center cursor-pointer transition-colors"
@@ -786,7 +814,9 @@ export default function App() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => setSlideIdx((prev) => (prev + 1) % headlineSlides.length)}
+                        onClick={() =>
+                          setSlideIdx((prev) => (prev + 1) % effectiveHeadlineSlides.length)
+                        }
                         aria-label="Slide berikutnya"
                         className="w-[38px] h-[38px] rounded-full border border-white/30 bg-[#0f2f24]/70 hover:bg-[var(--padi)] hover:text-[var(--ink)] text-white inline-flex items-center justify-center cursor-pointer transition-colors"
                       >
@@ -795,15 +825,15 @@ export default function App() {
                     </div>
 
                     <div className="absolute left-5 md:left-8 bottom-4 flex gap-2 z-20" role="tablist" aria-label="Pilih slide berita utama">
-                      {headlineSlides.map((s, idx) => (
+                      {effectiveHeadlineSlides.map((s, idx) => (
                         <button
                           key={s.id}
                           type="button"
                           onClick={() => setSlideIdx(idx)}
                           aria-label={`Tampilkan slide ${idx + 1}`}
-                          aria-pressed={idx === slideIdx}
+                          aria-pressed={idx === slideIdx % effectiveHeadlineSlides.length}
                           className={`h-2.5 rounded-full border-0 p-0 cursor-pointer transition-all ${
-                            idx === slideIdx ? 'w-6 bg-[var(--padi)]' : 'w-2.5 bg-white/45'
+                            idx === slideIdx % effectiveHeadlineSlides.length ? 'w-6 bg-[var(--padi)]' : 'w-2.5 bg-white/45'
                           }`}
                         />
                       ))}
@@ -913,10 +943,10 @@ export default function App() {
                     </p>
                     <div className="mb-6">
                       <strong className="block font-[family-name:var(--font-serif)] text-[1.15rem] font-normal text-[var(--sawah-deep)]">
-                        {SAMBUTAN_KADES.judul}
+                        {settings.sambutanJudul}
                       </strong>
                       <span className="block text-[0.9rem] text-[var(--ink-soft)]">
-                        {SAMBUTAN_KADES.subjudul}
+                        {settings.sambutanSubjudul}
                       </span>
                     </div>
                     <button
@@ -1017,7 +1047,7 @@ export default function App() {
                       </div>
 
                       <div className="flex flex-col gap-4">
-                        {AGENDA_LIST.map((ag) => (
+                        {agendas.map((ag) => (
                           <article
                             key={ag.id}
                             className="grid grid-cols-[68px_minmax(0,1fr)] sm:grid-cols-[82px_minmax(0,1fr)] gap-4 p-4 rounded-[10px] bg-[var(--kabut)] border border-[var(--line)] items-start"
@@ -1069,7 +1099,7 @@ export default function App() {
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        {ALBUM_LIST.slice(0, 4).map((alb) => (
+                        {albums.slice(0, 4).map((alb) => (
                           <button
                             key={alb.id}
                             type="button"
@@ -1161,24 +1191,24 @@ export default function App() {
                     <h2 id="judul-lokasi" className="desa-section-title desa-section-title-light">
                       Lokasi kantor desa
                     </h2>
-                    <p className="m-0 mb-2 text-[1.02rem] leading-relaxed text-white/90">{IDENTITAS.alamat}</p>
+                    <p className="m-0 mb-2 text-[1.02rem] leading-relaxed text-white/90">{settings.alamat}</p>
                     <p className="m-0 mb-5 text-[0.9rem] text-[var(--padi-soft)]">
-                      Jam Pelayanan: {IDENTITAS.jamLayanan}
+                      Jam Pelayanan: {settings.jamLayanan}
                     </p>
                     <div className="flex flex-wrap gap-3">
                       <a
-                        href={`tel:${IDENTITAS.telp.replace(/[^0-9+]/g, '')}`}
+                        href={`tel:${settings.telp.replace(/[^0-9+]/g, '')}`}
                         className="inline-flex items-center gap-2 px-3.5 py-2 rounded-[6px] bg-[#0f2f24]/60 border border-white/20 text-[var(--padi-soft)] hover:bg-[var(--padi)] hover:text-[var(--ink)] font-semibold text-[0.9rem] transition-colors"
                       >
                         <DesaIcon name="phone" className="w-4 h-4" />
-                        <span>{IDENTITAS.telp}</span>
+                        <span>{settings.telp}</span>
                       </a>
                       <a
-                        href={`mailto:${IDENTITAS.email}`}
+                        href={`mailto:${settings.email}`}
                         className="inline-flex items-center gap-2 px-3.5 py-2 rounded-[6px] bg-[#0f2f24]/60 border border-white/20 text-[var(--padi-soft)] hover:bg-[var(--padi)] hover:text-[var(--ink)] font-semibold text-[0.9rem] transition-colors"
                       >
                         <DesaIcon name="mail" className="w-4 h-4" />
-                        <span>{IDENTITAS.email}</span>
+                        <span>{settings.email}</span>
                       </a>
                     </div>
                   </div>
@@ -1186,17 +1216,17 @@ export default function App() {
                   <div className="rounded-[10px] overflow-hidden border-[3px] border-white/20 bg-[var(--sawah-deep)] aspect-[16/9] relative">
                     <img
                       src={IMG_BALAI}
-                      alt="Lokasi Balai Desa Bogor Selatan"
+                      alt={`Lokasi Balai ${settings.nama}`}
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover opacity-85"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#0f2f24]/90 via-[#0f2f24]/25 to-transparent flex items-end justify-between p-4">
                       <div>
                         <strong className="block text-white font-[family-name:var(--font-serif)] font-normal text-[1.08rem]">
-                          Balai Desa Bogor Selatan
+                          Balai {settings.nama}
                         </strong>
                         <span className="text-[0.82rem] text-[var(--padi-soft)]">
-                          {IDENTITAS.kecamatan}
+                          {settings.kecamatan}
                         </span>
                       </div>
                       <button
@@ -1212,6 +1242,12 @@ export default function App() {
               </div>
             </section>
           </>
+        ) : route.page === 'admin' ? (
+          <div className="py-9 md:py-12">
+            <div className="desa-container">
+              <AdminPortal navigate={navigate} />
+            </div>
+          </div>
         ) : route.page === 'datapenduduk' ? (
           <div className="py-9 md:py-12">
             <div className="desa-container">
@@ -1244,9 +1280,9 @@ export default function App() {
           <div className="grid grid-cols-1 md:grid-cols-[1.3fr_0.9fr_1.1fr] gap-9 pb-8 border-b border-white/10">
             <div>
               <h2 className="m-0 mb-3 font-[family-name:var(--font-serif)] text-[1.45rem] font-normal text-white">
-                {IDENTITAS.nama}
+                {settings.nama}
               </h2>
-              <p className="m-0 mb-4 text-[0.92rem] leading-relaxed text-white/75">{IDENTITAS.deskripsi}</p>
+              <p className="m-0 mb-4 text-[0.92rem] leading-relaxed text-white/75">{settings.deskripsi}</p>
               <div className="flex gap-2">
                 {IDENTITAS.socials.map((sf) => (
                   <a
@@ -1279,6 +1315,15 @@ export default function App() {
                     </button>
                   </li>
                 ))}
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => navigate({ page: 'admin' })}
+                    className="text-left text-[var(--padi)] hover:underline text-[0.92rem] font-semibold bg-transparent border-0 p-0 cursor-pointer"
+                  >
+                    {user && isAdmin ? 'Dashboard Admin' : 'Login Admin Desa'}
+                  </button>
+                </li>
               </ul>
             </div>
 

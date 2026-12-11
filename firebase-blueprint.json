@@ -1,0 +1,275 @@
+{
+  "entities": {
+    "Article": {
+      "title": "Article",
+      "description": "Berita dan pengumuman resmi pemerintah desa",
+      "type": "object",
+      "properties": {
+        "kategoriId": { "type": "number", "description": "ID kategori berita (1-4)" },
+        "kategori": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "judul": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "slug": { "type": "string", "minLength": 3, "maxLength": 160, "pattern": "^[a-z0-9\\-]+$" },
+        "headline": { "type": "boolean" },
+        "penulis": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "hari": { "type": "string", "minLength": 3, "maxLength": 20 },
+        "tanggal": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "jam": { "type": "string", "minLength": 2, "maxLength": 20 },
+        "dibaca": { "type": "number" },
+        "gambar": { "type": "string", "maxLength": 500 },
+        "keteranganGambar": { "type": "string", "maxLength": 300 },
+        "ringkasan": { "type": "string", "minLength": 5, "maxLength": 600 },
+        "isi": { "type": "array", "description": "Paragraf isi berita (maksimal 20 paragraf)" },
+        "kutipan": { "type": "string", "maxLength": 400 },
+        "tag": { "type": "array", "description": "Topik berita (maksimal 10 tag)" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "kategoriId",
+        "kategori",
+        "judul",
+        "slug",
+        "headline",
+        "penulis",
+        "hari",
+        "tanggal",
+        "jam",
+        "dibaca",
+        "gambar",
+        "keteranganGambar",
+        "ringkasan",
+        "isi",
+        "tag",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Agenda": {
+      "title": "Agenda",
+      "description": "Jadwal agenda kegiatan masyarakat dan pemerintah desa",
+      "type": "object",
+      "properties": {
+        "tema": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "slug": { "type": "string", "minLength": 3, "maxLength": 160, "pattern": "^[a-z0-9\\-]+$" },
+        "tglMulai": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "tglSelesai": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "day": { "type": "string", "minLength": 1, "maxLength": 10 },
+        "monthYear": { "type": "string", "minLength": 3, "maxLength": 30 },
+        "tempat": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "jam": { "type": "string", "maxLength": 40 },
+        "pengirim": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "deskripsi": { "type": "string", "minLength": 5, "maxLength": 1000 },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "tema",
+        "slug",
+        "tglMulai",
+        "tglSelesai",
+        "day",
+        "monthYear",
+        "tempat",
+        "jam",
+        "pengirim",
+        "deskripsi",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Album": {
+      "title": "Album",
+      "description": "Galeri dokumentasi proyek dan kegiatan desa",
+      "type": "object",
+      "properties": {
+        "judul": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "slug": { "type": "string", "minLength": 3, "maxLength": 160, "pattern": "^[a-z0-9\\-]+$" },
+        "gambar": { "type": "string", "maxLength": 500 },
+        "tanggal": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "hits": { "type": "number" },
+        "keterangan": { "type": "string", "minLength": 3, "maxLength": 600 },
+        "fotos": { "type": "array", "description": "Daftar foto dalam album (maksimal 12 foto)" },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "judul",
+        "slug",
+        "gambar",
+        "tanggal",
+        "hits",
+        "keterangan",
+        "fotos",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Complaint": {
+      "title": "Complaint",
+      "description": "Laporan pengaduan masyarakat dari form portal desa",
+      "type": "object",
+      "properties": {
+        "tiket": { "type": "string", "minLength": 6, "maxLength": 30, "pattern": "^ADU-[0-9A-Z\\-]+$" },
+        "nama": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "telepon": { "type": "string", "minLength": 8, "maxLength": 25 },
+        "kategori": {
+          "type": "string",
+          "enum": [
+            "Infrastruktur & Jalan",
+            "Pelayanan & Administrasi",
+            "Kebersihan & Drainase",
+            "Keamanan & Ketertiban",
+            "Bantuan Sosial & Kesehatan",
+            "Lainnya"
+          ]
+        },
+        "lokasi": { "type": "string", "maxLength": 160 },
+        "isi": { "type": "string", "minLength": 10, "maxLength": 1500 },
+        "tanggal": { "type": "string", "minLength": 4, "maxLength": 50 },
+        "status": { "type": "string", "enum": ["Diterima", "Diproses", "Selesai"] },
+        "tanggapanAdmin": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "tiket",
+        "nama",
+        "telepon",
+        "kategori",
+        "lokasi",
+        "isi",
+        "tanggal",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Resident": {
+      "title": "Resident",
+      "description": "Data kependudukan desa (PII terlindungi, khusus admin)",
+      "type": "object",
+      "properties": {
+        "noKk": { "type": "string", "minLength": 16, "maxLength": 16, "pattern": "^[0-9]{16}$" },
+        "nik": { "type": "string", "minLength": 16, "maxLength": 16, "pattern": "^[0-9]{16}$" },
+        "nama": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "jk": { "type": "string", "enum": ["Laki-laki", "Perempuan"] },
+        "tempatLahir": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "tglLahir": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "agama": { "type": "string", "minLength": 2, "maxLength": 30 },
+        "pendidikan": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "pekerjaan": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "statusNikah": { "type": "string", "minLength": 2, "maxLength": 30 },
+        "alamat": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "rt": { "type": "string", "minLength": 1, "maxLength": 5 },
+        "rw": { "type": "string", "minLength": 1, "maxLength": 5 },
+        "dusun": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "authorUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "noKk",
+        "nik",
+        "nama",
+        "jk",
+        "tempatLahir",
+        "tglLahir",
+        "agama",
+        "pendidikan",
+        "pekerjaan",
+        "statusNikah",
+        "alamat",
+        "rt",
+        "rw",
+        "dusun",
+        "authorUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Identitas desa, sambutan kepala desa, dan kontak resmi",
+      "type": "object",
+      "properties": {
+        "nama": { "type": "string", "minLength": 3, "maxLength": 100 },
+        "kecamatan": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "deskripsi": { "type": "string", "minLength": 10, "maxLength": 500 },
+        "alamat": { "type": "string", "minLength": 5, "maxLength": 250 },
+        "telp": { "type": "string", "minLength": 5, "maxLength": 30 },
+        "email": { "type": "string", "minLength": 5, "maxLength": 100 },
+        "jamLayanan": { "type": "string", "minLength": 5, "maxLength": 80 },
+        "sambutanJudul": { "type": "string", "minLength": 3, "maxLength": 100 },
+        "sambutanSubjudul": { "type": "string", "minLength": 3, "maxLength": 100 },
+        "sambutanIsi": { "type": "array", "description": "Paragraf sambutan kepala desa (maksimal 10)" },
+        "noPenting": { "type": "array", "description": "Daftar nomor telepon penting (maksimal 12)" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "nama",
+        "kecamatan",
+        "deskripsi",
+        "alamat",
+        "telp",
+        "email",
+        "jamLayanan",
+        "sambutanJudul",
+        "sambutanSubjudul",
+        "sambutanIsi",
+        "noPenting",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Daftar UID perangkat desa yang berwenang mengakses Dashboard Admin",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "nama": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "addedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "nama", "role", "addedBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/Article" },
+      "description": "Koleksi berita dan pengumuman desa"
+    },
+    "/agendas/{agendaId}": {
+      "schema": { "$ref": "#/entities/Agenda" },
+      "description": "Koleksi agenda kegiatan desa"
+    },
+    "/albums/{albumId}": {
+      "schema": { "$ref": "#/entities/Album" },
+      "description": "Koleksi album proyek dan galeri desa"
+    },
+    "/complaints/{complaintId}": {
+      "schema": { "$ref": "#/entities/Complaint" },
+      "description": "Koleksi pengaduan masyarakat (create publik, read/update/delete khusus admin)"
+    },
+    "/residents/{residentId}": {
+      "schema": { "$ref": "#/entities/Resident" },
+      "description": "Koleksi data penduduk desa (khusus admin karena memuat PII NIK dan No KK)"
+    },
+    "/siteSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Pengaturan identitas portal dan sambutan kepala desa"
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Daftar administrator portal desa"
+    }
+  }
+}

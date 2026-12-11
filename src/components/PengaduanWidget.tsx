@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
+import { ComplaintRecord, submitComplaintToFirestore } from '../lib/portalService';
 import { DesaIcon } from './Icons';
 
-export interface PengaduanRecord {
+export interface PengaduanLocalReceipt {
   id: string;
   tiket: string;
   nama: string;
   telepon: string;
-  kategori: string;
+  kategori: ComplaintRecord['kategori'];
   lokasi: string;
   isi: string;
   tanggal: string;
@@ -15,7 +16,7 @@ export interface PengaduanRecord {
 
 const STORAGE_KEY = 'desa_bogor_selatan_pengaduan';
 
-const KATEGORI_PENGADUAN = [
+const KATEGORI_PENGADUAN: ComplaintRecord['kategori'][] = [
   'Infrastruktur & Jalan',
   'Pelayanan & Administrasi',
   'Kebersihan & Drainase',
@@ -43,12 +44,13 @@ function formatWaktuSingkat(): string {
 export const PengaduanWidget: React.FC = () => {
   const [nama, setNama] = useState('');
   const [telepon, setTelepon] = useState('');
-  const [kategori, setKategori] = useState(KATEGORI_PENGADUAN[0]);
+  const [kategori, setKategori] = useState<ComplaintRecord['kategori']>(KATEGORI_PENGADUAN[0]);
   const [lokasi, setLokasi] = useState('');
   const [isi, setIsi] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [submittedRecord, setSubmittedRecord] = useState<PengaduanRecord | null>(null);
-  const [history, setHistory] = useState<PengaduanRecord[]>([]);
+  const [submittedRecord, setSubmittedRecord] = useState<PengaduanLocalReceipt | null>(null);
+  const [history, setHistory] = useState<PengaduanLocalReceipt[]>([]);
   const [showHistory, setShowHistory] = useState(false);
 
   useEffect(() => {
@@ -65,12 +67,12 @@ export const PengaduanWidget: React.FC = () => {
     }
   }, []);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
 
-    if (!nama.trim()) {
-      setErrorMsg('Mohon isi nama lengkap pelapor.');
+    if (!nama.trim() || nama.trim().length < 2) {
+      setErrorMsg('Mohon isi nama lengkap pelapor (minimal 2 karakter).');
       return;
     }
 
@@ -85,7 +87,7 @@ export const PengaduanWidget: React.FC = () => {
       return;
     }
 
-    const record: PengaduanRecord = {
+    const record: PengaduanLocalReceipt = {
       id: `${Date.now()}`,
       tiket: generateTicketCode(),
       nama: nama.trim(),
@@ -97,19 +99,37 @@ export const PengaduanWidget: React.FC = () => {
       status: 'Diterima',
     };
 
-    const nextHistory = [record, ...history].slice(0, 10);
-    setHistory(nextHistory);
+    setSubmitting(true);
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextHistory));
-    } catch {
-      // Abaikan jika penyimpanan lokal penuh
-    }
+      await submitComplaintToFirestore({
+        tiket: record.tiket,
+        nama: record.nama,
+        telepon: record.telepon,
+        kategori: record.kategori,
+        lokasi: record.lokasi,
+        isi: record.isi,
+        tanggal: record.tanggal,
+      });
 
-    setSubmittedRecord(record);
-    setNama('');
-    setTelepon('');
-    setLokasi('');
-    setIsi('');
+      const nextHistory = [record, ...history].slice(0, 10);
+      setHistory(nextHistory);
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextHistory));
+      } catch {
+        // Abaikan jika penyimpanan lokal penuh
+      }
+
+      setSubmittedRecord(record);
+      setNama('');
+      setTelepon('');
+      setLokasi('');
+      setIsi('');
+    } catch (err) {
+      console.error('Gagal mengirim pengaduan ke Firestore:', err);
+      setErrorMsg('Pengaduan gagal dikirim ke server. Silakan periksa koneksi lalu coba kembali.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const resetToForm = () => {
@@ -146,7 +166,7 @@ export const PengaduanWidget: React.FC = () => {
             </span>
             <div className="min-w-0">
               <strong className="block text-[0.95rem] text-[var(--sawah-deep)] leading-snug">
-                Pengaduan Anda telah tercatat
+                Pengaduan Anda telah masuk ke sistem desa
               </strong>
               <span className="block text-[0.8rem] font-bold text-[var(--sawah)] tabular-nums mt-0.5">
                 No. Tiket: {submittedRecord.tiket}
@@ -160,9 +180,7 @@ export const PengaduanWidget: React.FC = () => {
               <span aria-hidden="true"> · </span>
               <span>{submittedRecord.kategori}</span>
             </div>
-            {submittedRecord.lokasi && (
-              <div>Lokasi: {submittedRecord.lokasi}</div>
-            )}
+            {submittedRecord.lokasi && <div>Lokasi: {submittedRecord.lokasi}</div>}
             <p className="m-0 text-[var(--ink)] leading-relaxed pt-1">
               &ldquo;{submittedRecord.isi}&rdquo;
             </p>
@@ -178,7 +196,7 @@ export const PengaduanWidget: React.FC = () => {
           </button>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
+        <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-3" noValidate>
           {errorMsg && (
             <div
               role="alert"
@@ -200,6 +218,7 @@ export const PengaduanWidget: React.FC = () => {
               value={nama}
               onChange={(e) => setNama(e.target.value)}
               placeholder="Nama lengkap Anda"
+              maxLength={100}
               className="w-full h-[40px] px-3 rounded-[6px] border border-[var(--line)] bg-white text-[0.9rem] text-[var(--ink)] focus:border-[var(--sawah)]"
               required
             />
@@ -216,6 +235,7 @@ export const PengaduanWidget: React.FC = () => {
               value={telepon}
               onChange={(e) => setTelepon(e.target.value)}
               placeholder="08xx-xxxx-xxxx"
+              maxLength={25}
               className="w-full h-[40px] px-3 rounded-[6px] border border-[var(--line)] bg-white text-[0.9rem] text-[var(--ink)] tabular-nums focus:border-[var(--sawah)]"
               required
             />
@@ -229,7 +249,7 @@ export const PengaduanWidget: React.FC = () => {
               id="adu-kategori"
               name="kategori"
               value={kategori}
-              onChange={(e) => setKategori(e.target.value)}
+              onChange={(e) => setKategori(e.target.value as ComplaintRecord['kategori'])}
               className="w-full h-[40px] px-3 rounded-[6px] border border-[var(--line)] bg-white text-[0.9rem] text-[var(--ink)] focus:border-[var(--sawah)]"
             >
               {KATEGORI_PENGADUAN.map((kat) => (
@@ -251,6 +271,7 @@ export const PengaduanWidget: React.FC = () => {
               value={lokasi}
               onChange={(e) => setLokasi(e.target.value)}
               placeholder="Misal: Dusun Krajan RT 02/01"
+              maxLength={160}
               className="w-full h-[40px] px-3 rounded-[6px] border border-[var(--line)] bg-white text-[0.9rem] text-[var(--ink)] focus:border-[var(--sawah)]"
             />
           </div>
@@ -266,6 +287,7 @@ export const PengaduanWidget: React.FC = () => {
               value={isi}
               onChange={(e) => setIsi(e.target.value)}
               placeholder="Jelaskan keluhan atau informasi yang ingin dilaporkan..."
+              maxLength={1500}
               className="w-full px-3 py-2 rounded-[6px] border border-[var(--line)] bg-white text-[0.9rem] leading-relaxed text-[var(--ink)] focus:border-[var(--sawah)]"
               required
             />
@@ -273,10 +295,11 @@ export const PengaduanWidget: React.FC = () => {
 
           <button
             type="submit"
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[6px] bg-[var(--sawah)] hover:bg-[var(--sawah-dark)] text-white text-[0.92rem] font-semibold border-0 cursor-pointer transition-colors"
+            disabled={submitting}
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[6px] bg-[var(--sawah)] hover:bg-[var(--sawah-dark)] text-white text-[0.92rem] font-semibold border-0 cursor-pointer transition-colors disabled:opacity-60"
           >
             <DesaIcon name="send" className="w-4 h-4" />
-            <span>Kirim pengaduan</span>
+            <span>{submitting ? 'Mengirim...' : 'Kirim pengaduan'}</span>
           </button>
         </form>
       )}

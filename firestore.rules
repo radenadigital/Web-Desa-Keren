@@ -1,0 +1,363 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'rocky.sastradjumena@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    // Validation Blueprints
+    function isValidArticle(data) {
+      return data.keys().hasAll([
+          'kategoriId', 'kategori', 'judul', 'slug', 'headline', 'penulis',
+          'hari', 'tanggal', 'jam', 'dibaca', 'gambar', 'keteranganGambar',
+          'ringkasan', 'isi', 'tag', 'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'kategoriId', 'kategori', 'judul', 'slug', 'headline', 'penulis',
+          'hari', 'tanggal', 'jam', 'dibaca', 'gambar', 'keteranganGambar',
+          'ringkasan', 'isi', 'kutipan', 'tag', 'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && data.kategoriId is number && data.kategoriId >= 1 && data.kategoriId <= 4
+        && data.kategori is string && data.kategori.size() >= 2 && data.kategori.size() <= 60
+        && data.judul is string && data.judul.size() >= 3 && data.judul.size() <= 200
+        && data.slug is string && data.slug.size() >= 3 && data.slug.size() <= 160 && data.slug.matches('^[a-z0-9\\-]+$')
+        && data.headline is bool
+        && data.penulis is string && data.penulis.size() >= 2 && data.penulis.size() <= 100
+        && data.hari is string && data.hari.size() >= 3 && data.hari.size() <= 20
+        && data.tanggal is string && data.tanggal.size() >= 4 && data.tanggal.size() <= 40
+        && data.jam is string && data.jam.size() >= 2 && data.jam.size() <= 20
+        && data.dibaca is number && data.dibaca >= 0 && data.dibaca <= 10000000
+        && data.gambar is string && data.gambar.size() <= 500
+        && data.keteranganGambar is string && data.keteranganGambar.size() <= 300
+        && data.ringkasan is string && data.ringkasan.size() >= 5 && data.ringkasan.size() <= 600
+        && data.isi is list && data.isi.size() >= 1 && data.isi.size() <= 20 && data.isi[0] is string && data.isi[0].size() <= 4000
+        && (!('kutipan' in data) || (data.kutipan is string && data.kutipan.size() <= 400))
+        && data.tag is list && data.tag.size() <= 10 && (data.tag.size() == 0 || (data.tag[0] is string && data.tag[0].size() <= 50))
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAgenda(data) {
+      return data.keys().hasAll([
+          'tema', 'slug', 'tglMulai', 'tglSelesai', 'day', 'monthYear',
+          'tempat', 'jam', 'pengirim', 'deskripsi', 'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'tema', 'slug', 'tglMulai', 'tglSelesai', 'day', 'monthYear',
+          'tempat', 'jam', 'pengirim', 'deskripsi', 'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && data.tema is string && data.tema.size() >= 3 && data.tema.size() <= 200
+        && data.slug is string && data.slug.size() >= 3 && data.slug.size() <= 160 && data.slug.matches('^[a-z0-9\\-]+$')
+        && data.tglMulai is string && data.tglMulai.size() >= 8 && data.tglMulai.size() <= 20
+        && data.tglSelesai is string && data.tglSelesai.size() >= 8 && data.tglSelesai.size() <= 20
+        && data.day is string && data.day.size() >= 1 && data.day.size() <= 10
+        && data.monthYear is string && data.monthYear.size() >= 3 && data.monthYear.size() <= 30
+        && data.tempat is string && data.tempat.size() >= 2 && data.tempat.size() <= 160
+        && data.jam is string && data.jam.size() <= 40
+        && data.pengirim is string && data.pengirim.size() >= 2 && data.pengirim.size() <= 120
+        && data.deskripsi is string && data.deskripsi.size() >= 5 && data.deskripsi.size() <= 1000
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAlbum(data) {
+      return data.keys().hasAll([
+          'judul', 'slug', 'gambar', 'tanggal', 'hits', 'keterangan',
+          'fotos', 'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'judul', 'slug', 'gambar', 'tanggal', 'hits', 'keterangan',
+          'fotos', 'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && data.judul is string && data.judul.size() >= 3 && data.judul.size() <= 200
+        && data.slug is string && data.slug.size() >= 3 && data.slug.size() <= 160 && data.slug.matches('^[a-z0-9\\-]+$')
+        && data.gambar is string && data.gambar.size() <= 500
+        && data.tanggal is string && data.tanggal.size() >= 4 && data.tanggal.size() <= 40
+        && data.hits is number && data.hits >= 0 && data.hits <= 10000000
+        && data.keterangan is string && data.keterangan.size() >= 3 && data.keterangan.size() <= 600
+        && data.fotos is list && data.fotos.size() >= 1 && data.fotos.size() <= 12 && data.fotos[0] is map
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidComplaint(data) {
+      return data.keys().hasAll([
+          'tiket', 'nama', 'telepon', 'kategori', 'lokasi', 'isi',
+          'tanggal', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'tiket', 'nama', 'telepon', 'kategori', 'lokasi', 'isi',
+          'tanggal', 'status', 'tanggapanAdmin', 'createdAt', 'updatedAt'
+        ])
+        && data.tiket is string && data.tiket.size() >= 6 && data.tiket.size() <= 30 && data.tiket.matches('^ADU-[0-9A-Z\\-]+$')
+        && data.nama is string && data.nama.size() >= 2 && data.nama.size() <= 100
+        && data.telepon is string && data.telepon.size() >= 8 && data.telepon.size() <= 25
+        && data.kategori in [
+          'Infrastruktur & Jalan',
+          'Pelayanan & Administrasi',
+          'Kebersihan & Drainase',
+          'Keamanan & Ketertiban',
+          'Bantuan Sosial & Kesehatan',
+          'Lainnya'
+        ]
+        && data.lokasi is string && data.lokasi.size() <= 160
+        && data.isi is string && data.isi.size() >= 10 && data.isi.size() <= 1500
+        && data.tanggal is string && data.tanggal.size() >= 4 && data.tanggal.size() <= 50
+        && data.status in ['Diterima', 'Diproses', 'Selesai']
+        && (!('tanggapanAdmin' in data) || (data.tanggapanAdmin is string && data.tanggapanAdmin.size() <= 1000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidResident(data) {
+      return data.keys().hasAll([
+          'noKk', 'nik', 'nama', 'jk', 'tempatLahir', 'tglLahir',
+          'agama', 'pendidikan', 'pekerjaan', 'statusNikah',
+          'alamat', 'rt', 'rw', 'dusun', 'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'noKk', 'nik', 'nama', 'jk', 'tempatLahir', 'tglLahir',
+          'agama', 'pendidikan', 'pekerjaan', 'statusNikah',
+          'alamat', 'rt', 'rw', 'dusun', 'authorUid', 'createdAt', 'updatedAt'
+        ])
+        && data.noKk is string && data.noKk.size() == 16 && data.noKk.matches('^[0-9]{16}$')
+        && data.nik is string && data.nik.size() == 16 && data.nik.matches('^[0-9]{16}$')
+        && data.nama is string && data.nama.size() >= 2 && data.nama.size() <= 120
+        && data.jk in ['Laki-laki', 'Perempuan']
+        && data.tempatLahir is string && data.tempatLahir.size() >= 2 && data.tempatLahir.size() <= 80
+        && data.tglLahir is string && data.tglLahir.size() >= 4 && data.tglLahir.size() <= 40
+        && data.agama is string && data.agama.size() >= 2 && data.agama.size() <= 30
+        && data.pendidikan is string && data.pendidikan.size() >= 2 && data.pendidikan.size() <= 60
+        && data.pekerjaan is string && data.pekerjaan.size() >= 2 && data.pekerjaan.size() <= 80
+        && data.statusNikah is string && data.statusNikah.size() >= 2 && data.statusNikah.size() <= 30
+        && data.alamat is string && data.alamat.size() >= 3 && data.alamat.size() <= 200
+        && data.rt is string && data.rt.size() >= 1 && data.rt.size() <= 5
+        && data.rw is string && data.rw.size() >= 1 && data.rw.size() <= 5
+        && data.dusun is string && data.dusun.size() >= 2 && data.dusun.size() <= 80
+        && data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+          'nama', 'kecamatan', 'deskripsi', 'alamat', 'telp', 'email',
+          'jamLayanan', 'sambutanJudul', 'sambutanSubjudul', 'sambutanIsi',
+          'noPenting', 'updatedBy', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'nama', 'kecamatan', 'deskripsi', 'alamat', 'telp', 'email',
+          'jamLayanan', 'sambutanJudul', 'sambutanSubjudul', 'sambutanIsi',
+          'noPenting', 'updatedBy', 'updatedAt'
+        ])
+        && data.nama is string && data.nama.size() >= 3 && data.nama.size() <= 100
+        && data.kecamatan is string && data.kecamatan.size() >= 3 && data.kecamatan.size() <= 120
+        && data.deskripsi is string && data.deskripsi.size() >= 10 && data.deskripsi.size() <= 500
+        && data.alamat is string && data.alamat.size() >= 5 && data.alamat.size() <= 250
+        && data.telp is string && data.telp.size() >= 5 && data.telp.size() <= 30
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 100
+        && data.jamLayanan is string && data.jamLayanan.size() >= 5 && data.jamLayanan.size() <= 80
+        && data.sambutanJudul is string && data.sambutanJudul.size() >= 3 && data.sambutanJudul.size() <= 100
+        && data.sambutanSubjudul is string && data.sambutanSubjudul.size() >= 3 && data.sambutanSubjudul.size() <= 100
+        && data.sambutanIsi is list && data.sambutanIsi.size() >= 1 && data.sambutanIsi.size() <= 10 && data.sambutanIsi[0] is string && data.sambutanIsi[0].size() <= 3000
+        && data.noPenting is list && data.noPenting.size() <= 12 && (data.noPenting.size() == 0 || data.noPenting[0] is map)
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'nama', 'role', 'addedBy', 'createdAt'])
+        && data.keys().hasOnly(['email', 'nama', 'role', 'addedBy', 'createdAt'])
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 120
+        && data.nama is string && data.nama.size() >= 2 && data.nama.size() <= 100
+        && data.role == 'admin'
+        && data.addedBy is string && data.addedBy.size() >= 1 && data.addedBy.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    // Articles (Public read, Admin write)
+    match /articles/{articleId} {
+      allow get: if isValidId(articleId);
+      allow list: if true;
+      allow create: if isValidId(articleId)
+        && isAdmin()
+        && isValidArticle(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(articleId)
+        && isAdmin()
+        && isValidArticle(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'kategoriId', 'kategori', 'judul', 'slug', 'headline', 'penulis',
+          'hari', 'tanggal', 'jam', 'dibaca', 'gambar', 'keteranganGambar',
+          'ringkasan', 'isi', 'kutipan', 'tag', 'updatedAt'
+        ]);
+      allow delete: if isValidId(articleId) && isAdmin();
+    }
+
+    // Agendas (Public read, Admin write)
+    match /agendas/{agendaId} {
+      allow get: if isValidId(agendaId);
+      allow list: if true;
+      allow create: if isValidId(agendaId)
+        && isAdmin()
+        && isValidAgenda(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(agendaId)
+        && isAdmin()
+        && isValidAgenda(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'tema', 'slug', 'tglMulai', 'tglSelesai', 'day', 'monthYear',
+          'tempat', 'jam', 'pengirim', 'deskripsi', 'updatedAt'
+        ]);
+      allow delete: if isValidId(agendaId) && isAdmin();
+    }
+
+    // Albums (Public read, Admin write)
+    match /albums/{albumId} {
+      allow get: if isValidId(albumId);
+      allow list: if true;
+      allow create: if isValidId(albumId)
+        && isAdmin()
+        && isValidAlbum(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(albumId)
+        && isAdmin()
+        && isValidAlbum(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'judul', 'slug', 'gambar', 'tanggal', 'hits', 'keterangan',
+          'fotos', 'updatedAt'
+        ]);
+      allow delete: if isValidId(albumId) && isAdmin();
+    }
+
+    // Public Complaints (Public create with forced 'Diterima' state; PII-isolated Admin read/update/delete)
+    match /complaints/{complaintId} {
+      allow get: if isValidId(complaintId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(complaintId)
+        && isValidComplaint(incoming())
+        && incoming().status == 'Diterima'
+        && !('tanggapanAdmin' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(complaintId)
+        && isAdmin()
+        && isValidComplaint(incoming())
+        && incoming().tiket == existing().tiket
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'tanggapanAdmin', 'updatedAt'
+        ]);
+      allow delete: if isValidId(complaintId) && isAdmin();
+    }
+
+    // Residents (Strict PII isolation: Admin-only read/write)
+    match /residents/{residentId} {
+      allow get: if isValidId(residentId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(residentId)
+        && isAdmin()
+        && isValidResident(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(residentId)
+        && isAdmin()
+        && isValidResident(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'noKk', 'nik', 'nama', 'jk', 'tempatLahir', 'tglLahir',
+          'agama', 'pendidikan', 'pekerjaan', 'statusNikah',
+          'alamat', 'rt', 'rw', 'dusun', 'updatedAt'
+        ]);
+      allow delete: if isValidId(residentId) && isAdmin();
+    }
+
+    // Site Settings (Public read, Admin write)
+    match /siteSettings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if true;
+      allow create: if isValidId(settingId)
+        && isAdmin()
+        && isValidSiteSettings(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId)
+        && isAdmin()
+        && isValidSiteSettings(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'nama', 'kecamatan', 'deskripsi', 'alamat', 'telp', 'email',
+          'jamLayanan', 'sambutanJudul', 'sambutanSubjudul', 'sambutanIsi',
+          'noPenting', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Admin Users Allowlist
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isVerifiedUser() && (request.auth.uid == adminId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(adminId)
+        && isAdmin()
+        && isValidAdminUser(incoming())
+        && incoming().addedBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(adminId) && isAdmin() && request.auth.uid != adminId;
+    }
+  }
+}

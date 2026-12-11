@@ -17,7 +17,8 @@ export type RouteView =
   | { page: 'lihatdetailagenda'; slug: string }
   | { page: 'play'; id: number }
   | { page: 'hubungi' }
-  | { page: 'datapenduduk'; kk?: string };
+  | { page: 'datapenduduk'; kk?: string }
+  | { page: 'admin' };
 
 export interface MenuItem {
   id: number;

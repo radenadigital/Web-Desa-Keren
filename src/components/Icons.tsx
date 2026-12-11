@@ -35,6 +35,14 @@ import {
   Check,
   AlertCircle,
   MessageSquare,
+  Lock,
+  LogOut,
+  Plus,
+  Pencil,
+  Trash2,
+  RefreshCw,
+  ShieldCheck,
+  Settings,
 } from 'lucide-react';
 
 interface IconProps {
@@ -113,6 +121,22 @@ export const DesaIcon: React.FC<IconProps> = ({ name, className = 'desa-ico' }) 
       return <AlertCircle {...props} />;
     case 'message-square':
       return <MessageSquare {...props} />;
+    case 'lock':
+      return <Lock {...props} />;
+    case 'log-out':
+      return <LogOut {...props} />;
+    case 'plus':
+      return <Plus {...props} />;
+    case 'edit':
+      return <Pencil {...props} />;
+    case 'trash':
+      return <Trash2 {...props} />;
+    case 'refresh':
+      return <RefreshCw {...props} />;
+    case 'shield':
+      return <ShieldCheck {...props} />;
+    case 'settings':
+      return <Settings {...props} />;
     case 'whatsapp':
       return (
         <svg

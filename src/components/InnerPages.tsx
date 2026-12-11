@@ -1,16 +1,16 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-  AGENDA_LIST,
-  ALBUM_LIST,
-  BERITA_LIST,
   BeritaItem,
   HALAMAN_STATIS,
   IDENTITAS,
   KATEGORI_LIST,
   PENDUDUK_LIST,
+  PendudukItem,
   RouteView,
   VIDEO_LIST,
 } from '../data/portalData';
+import { usePortal } from '../context/PortalContext';
+import { fetchResidentsAdmin } from '../lib/portalService';
 import { DesaIcon } from './Icons';
 
 interface InnerProps {
@@ -121,6 +121,7 @@ const NewsListCard: React.FC<{ item: BeritaItem; navigate: (r: RouteView) => voi
 );
 
 export const InnerPages: React.FC<InnerProps> = ({ route, navigate }) => {
+  const { articles, agendas, albums, settings, isAdmin } = usePortal();
   const [galeriPage, setGaleriPage] = useState(1);
   const [listPage, setListPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
@@ -130,12 +131,26 @@ export const InnerPages: React.FC<InnerProps> = ({ route, navigate }) => {
   const [captchaVal, setCaptchaVal] = useState('S4W4H');
   const [formMsg, setFormMsg] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
   const [videoPlaying, setVideoPlaying] = useState(false);
+  const [liveResidents, setLiveResidents] = useState<PendudukItem[] | null>(null);
+
+  useEffect(() => {
+    if (route.page === 'datapenduduk' && isAdmin) {
+      fetchResidentsAdmin()
+        .then((res) => {
+          if (res.length > 0) setLiveResidents(res);
+          else setLiveResidents(null);
+        })
+        .catch(() => setLiveResidents(null));
+    }
+  }, [route.page, isAdmin]);
+
+  const activePendudukList = liveResidents || PENDUDUK_LIST;
 
   if (route.page === 'detailberita') {
-    const idx = BERITA_LIST.findIndex((b) => b.slug === route.slug);
-    const article = idx >= 0 ? BERITA_LIST[idx] : BERITA_LIST[0];
-    const prev = idx > 0 ? BERITA_LIST[idx - 1] : null;
-    const next = idx >= 0 && idx < BERITA_LIST.length - 1 ? BERITA_LIST[idx + 1] : null;
+    const idx = articles.findIndex((b) => b.slug === route.slug);
+    const article = idx >= 0 ? articles[idx] : articles[0];
+    const prev = idx > 0 ? articles[idx - 1] : null;
+    const next = idx >= 0 && idx < articles.length - 1 ? articles[idx + 1] : null;
 
     return (
       <div>
@@ -276,19 +291,19 @@ export const InnerPages: React.FC<InnerProps> = ({ route, navigate }) => {
 
   if (route.page === 'detailkategori' || route.page === 'semuaberita' || route.page === 'hasilcari') {
     let title = 'Semua berita desa';
-    let filtered = BERITA_LIST;
-    let subtitle = `${BERITA_LIST.length} kabar desa`;
+    let filtered = articles;
+    let subtitle = `${articles.length} kabar desa`;
 
     if (route.page === 'detailkategori') {
       const kat = KATEGORI_LIST.find((k) => k.id === route.id);
       title = kat ? kat.nama : 'Kategori Berita';
-      filtered = BERITA_LIST.filter((b) => b.kategoriId === route.id);
+      filtered = articles.filter((b) => b.kategoriId === route.id);
       subtitle = `${filtered.length} artikel tersedia`;
     } else if (route.page === 'hasilcari') {
       const kw = route.kata.trim().toLowerCase();
       title = 'Hasil pencarian';
       filtered = kw
-        ? BERITA_LIST.filter(
+        ? articles.filter(
             (b) =>
               b.judul.toLowerCase().includes(kw) ||
               b.ringkasan.toLowerCase().includes(kw) ||
@@ -422,12 +437,12 @@ export const InnerPages: React.FC<InnerProps> = ({ route, navigate }) => {
           <h1 className="desa-page-title">Galeri &amp; proyek desa</h1>
           <p className="m-0 text-[0.88rem] text-[var(--ink-soft)] inline-flex items-center gap-1.5">
             <DesaIcon name="image" className="w-4 h-4 text-[var(--sawah)]" />
-            <span>{ALBUM_LIST.length} album dokumentasi</span>
+            <span>{albums.length} album dokumentasi</span>
           </p>
         </header>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {ALBUM_LIST.map((alb) => (
+          {albums.map((alb) => (
             <button
               key={alb.id}
               type="button"
@@ -464,7 +479,7 @@ export const InnerPages: React.FC<InnerProps> = ({ route, navigate }) => {
   }
 
   if (route.page === 'detailalbum') {
-    const alb = ALBUM_LIST.find((a) => a.id === route.id) || ALBUM_LIST[0];
+    const alb = albums.find((a) => a.id === route.id) || albums[0];
     const total = alb.fotos.length;
     const safeIdx = Math.min(Math.max(1, galeriPage), total);
     const foto = alb.fotos[safeIdx - 1];
@@ -555,12 +570,12 @@ export const InnerPages: React.FC<InnerProps> = ({ route, navigate }) => {
           <h1 className="desa-page-title">Agenda kegiatan desa</h1>
           <p className="m-0 text-[0.88rem] text-[var(--ink-soft)] inline-flex items-center gap-1.5">
             <DesaIcon name="calendar" className="w-4 h-4 text-[var(--sawah)]" />
-            <span>{AGENDA_LIST.length} jadwal agenda</span>
+            <span>{agendas.length} jadwal agenda</span>
           </p>
         </header>
 
         <div className="flex flex-col gap-4">
-          {AGENDA_LIST.map((ag) => (
+          {agendas.map((ag) => (
             <article
               key={ag.id}
               className="grid grid-cols-[68px_minmax(0,1fr)] sm:grid-cols-[82px_minmax(0,1fr)] gap-4 p-4 rounded-[10px] bg-[var(--kabut)] border border-[var(--line)] items-start"
@@ -605,7 +620,7 @@ export const InnerPages: React.FC<InnerProps> = ({ route, navigate }) => {
   }
 
   if (route.page === 'lihatdetailagenda') {
-    const ag = AGENDA_LIST.find((a) => a.slug === route.slug) || AGENDA_LIST[0];
+    const ag = agendas.find((a) => a.slug === route.slug) || agendas[0];
     return (
       <div>
         <Breadcrumb
@@ -833,15 +848,15 @@ export const InnerPages: React.FC<InnerProps> = ({ route, navigate }) => {
         </header>
 
         <div className="p-5 rounded-[10px] bg-[var(--kabut)] border border-[var(--line)] mb-6">
-          <p className="m-0 mb-2 font-medium text-[var(--ink)]">{IDENTITAS.alamat}</p>
+          <p className="m-0 mb-2 font-medium text-[var(--ink)]">{settings.alamat}</p>
           <div className="flex flex-wrap gap-4 text-[0.88rem] text-[var(--ink-soft)]">
-            <a href={`tel:${IDENTITAS.telp.replace(/[^0-9+]/g, '')}`} className="inline-flex items-center gap-1.5 text-[var(--sawah)] font-semibold">
+            <a href={`tel:${settings.telp.replace(/[^0-9+]/g, '')}`} className="inline-flex items-center gap-1.5 text-[var(--sawah)] font-semibold">
               <DesaIcon name="phone" className="w-4 h-4" />
-              {IDENTITAS.telp}
+              {settings.telp}
             </a>
-            <a href={`mailto:${IDENTITAS.email}`} className="inline-flex items-center gap-1.5 text-[var(--sawah)] font-semibold">
+            <a href={`mailto:${settings.email}`} className="inline-flex items-center gap-1.5 text-[var(--sawah)] font-semibold">
               <DesaIcon name="mail" className="w-4 h-4" />
-              {IDENTITAS.email}
+              {settings.email}
             </a>
           </div>
         </div>
@@ -965,7 +980,7 @@ export const InnerPages: React.FC<InnerProps> = ({ route, navigate }) => {
 
   if (route.page === 'datapenduduk') {
     if (route.kk) {
-      const anggota = PENDUDUK_LIST.filter((p) => p.noKk === route.kk);
+      const anggota = activePendudukList.filter((p) => p.noKk === route.kk);
       const kepala = anggota[0];
 
       return (
@@ -1054,7 +1069,7 @@ export const InnerPages: React.FC<InnerProps> = ({ route, navigate }) => {
 
     const q = searchTerm.trim().toLowerCase();
     const filtered = q
-      ? PENDUDUK_LIST.filter(
+      ? activePendudukList.filter(
           (p) =>
             p.nama.toLowerCase().includes(q) ||
             p.nik.includes(q) ||
@@ -1062,7 +1077,7 @@ export const InnerPages: React.FC<InnerProps> = ({ route, navigate }) => {
             p.alamat.toLowerCase().includes(q) ||
             p.pekerjaan.toLowerCase().includes(q)
         )
-      : PENDUDUK_LIST;
+      : activePendudukList;
 
     const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
     const safePage = Math.min(pendudukPage, totalPages);
@@ -1079,7 +1094,10 @@ export const InnerPages: React.FC<InnerProps> = ({ route, navigate }) => {
           <h1 className="desa-page-title">Data kependudukan desa</h1>
           <p className="m-0 text-[0.88rem] text-[var(--ink-soft)] inline-flex items-center gap-2 tabular-nums">
             <DesaIcon name="users" className="w-4 h-4 text-[var(--sawah)]" />
-            <span>{PENDUDUK_LIST.length} penduduk tercatat (contoh pratinjau)</span>
+            <span>
+              {activePendudukList.length} penduduk tercatat{' '}
+              {liveResidents ? '(database admin)' : '(contoh pratinjau)'}
+            </span>
           </p>
         </header>
 
