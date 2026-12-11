@@ -1,0 +1,8 @@
+{
+  "name": "Remix Portal Informasi Desa Bogor Selatan",
+  "description": "Pratinjau interaktif desain ulang tema Website Portal dan Media Informasi Desa.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

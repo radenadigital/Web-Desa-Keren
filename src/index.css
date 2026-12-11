@@ -1,0 +1,271 @@
+@import "tailwindcss";
+@import "@fontsource/young-serif/400.css";
+@import "@fontsource-variable/figtree/wght.css";
+
+:root {
+  --ink: #16281f;
+  --ink-soft: #43574b;
+  --sawah: #1f5a44;
+  --sawah-dark: #143d2e;
+  --sawah-deep: #0f2f24;
+  --pucuk: #9bcb5c;
+  --padi: #e8b63a;
+  --padi-soft: #fbf0cf;
+  --kabut: #f1f5ee;
+  --line: #d9e2d4;
+  --genteng: #c43c28;
+  --white: #ffffff;
+
+  --font-serif: "Young Serif", Georgia, "Times New Roman", serif;
+  --font-sans: "Figtree Variable", "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --pattern-contour-light: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='80' viewBox='0 0 160 80'%3E%3Cpath d='M0 20 Q40 4 80 20 T160 20' fill='none' stroke='%23ffffff' stroke-opacity='0.06' stroke-width='1.2'/%3E%3Cpath d='M0 44 Q40 28 80 44 T160 44' fill='none' stroke='%23ffffff' stroke-opacity='0.05' stroke-width='1.2'/%3E%3Cpath d='M0 68 Q40 52 80 68 T160 68' fill='none' stroke='%239bcb5c' stroke-opacity='0.08' stroke-width='1'/%3E%3C/svg%3E");
+  --pattern-contour-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='80' viewBox='0 0 160 80'%3E%3Cpath d='M0 20 Q40 4 80 20 T160 20' fill='none' stroke='%231f5a44' stroke-opacity='0.07' stroke-width='1.2'/%3E%3Cpath d='M0 44 Q40 28 80 44 T160 44' fill='none' stroke='%231f5a44' stroke-opacity='0.05' stroke-width='1.2'/%3E%3Cpath d='M0 68 Q40 52 80 68 T160 68' fill='none' stroke='%23e8b63a' stroke-opacity='0.10' stroke-width='1'/%3E%3C/svg%3E");
+  --wave-padi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='8' viewBox='0 0 44 8'%3E%3Cpath d='M0 5 Q5.5 0 11 5 T22 5 T33 5 T44 5' fill='none' stroke='%23e8b63a' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E");
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-sm: 0 2px 10px rgba(15, 47, 36, 0.06);
+  --shadow-md: 0 10px 28px rgba(15, 47, 36, 0.11);
+  --transition: 0.22s ease;
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+  overflow-x: hidden;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  line-height: 1.65;
+  color: var(--ink);
+  background-color: var(--white);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 3px solid var(--padi);
+  outline-offset: 2px;
+}
+
+.desa-container {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 18px;
+}
+
+.desa-skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 9999;
+  padding: 10px 18px;
+  background: var(--padi);
+  color: var(--ink);
+  font-weight: 700;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  transition: top 0.15s ease;
+}
+
+.desa-skip-link:focus {
+  top: 14px;
+}
+
+.desa-ico {
+  width: 18px;
+  height: 18px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.desa-bg-contour-light {
+  background-image: var(--pattern-contour-light);
+}
+
+.desa-bg-contour-dark {
+  background-color: var(--kabut);
+  background-image: var(--pattern-contour-dark);
+}
+
+.desa-section-title,
+.desa-page-title {
+  position: relative;
+  margin: 0 0 18px;
+  padding-bottom: 14px;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  line-height: 1.22;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.desa-section-title {
+  font-size: clamp(1.45rem, 2vw, 1.85rem);
+}
+
+.desa-page-title {
+  font-size: clamp(1.65rem, 2.4vw, 2.25rem);
+}
+
+.desa-section-title::after,
+.desa-page-title::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 88px;
+  height: 8px;
+  background-image: var(--wave-padi);
+  background-repeat: repeat-x;
+  background-size: 44px 8px;
+}
+
+.desa-section-title-light {
+  color: var(--white);
+}
+
+.desa-noimg {
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  background-color: var(--sawah-dark);
+  background-image: var(--pattern-contour-light), linear-gradient(135deg, var(--sawah) 0%, var(--sawah-deep) 100%);
+  position: relative;
+}
+
+.desa-noimg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 40px;
+  height: 40px;
+  opacity: 0.32;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fbf0cf' stroke-width='1.6'%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Ccircle cx='8.5' cy='8.5' r='1.5'/%3E%3Cpolyline points='21 15 16 10 5 21'/%3E%3C/svg%3E");
+}
+
+.desa-noimg-thumb::after {
+  width: 20px;
+  height: 20px;
+}
+
+@keyframes desaHeroRise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.desa-hero-rise {
+  animation: desaHeroRise 0.6s ease both;
+}
+
+.desa-prose {
+  max-width: 70ch;
+  font-size: 1.04rem;
+  line-height: 1.78;
+  color: var(--ink);
+}
+
+.desa-prose p {
+  margin: 0 0 18px;
+}
+
+.desa-prose h2,
+.desa-prose h3 {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  color: var(--sawah-deep);
+  margin: 26px 0 12px;
+  line-height: 1.3;
+}
+
+.desa-prose blockquote {
+  margin: 22px 0;
+  padding: 16px 20px;
+  border-top: 1px solid var(--padi);
+  border-bottom: 1px solid var(--padi);
+  background: var(--padi-soft);
+  font-family: var(--font-serif);
+  font-style: italic;
+  color: var(--sawah-deep);
+}
+
+.desa-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 20px 0;
+  font-size: 0.94rem;
+}
+
+.desa-prose th,
+.desa-prose td {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  text-align: left;
+}
+
+.desa-prose th {
+  background: var(--kabut);
+  font-weight: 700;
+}
+
+@keyframes desaTickerScroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.desa-ticker-track {
+  display: flex;
+  width: max-content;
+  align-items: center;
+  animation: desaTickerScroll 38s linear infinite;
+}
+
+.desa-ticker-wrap:hover .desa-ticker-track,
+.desa-ticker-wrap:focus-within .desa-ticker-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+
+  .desa-ticker-track {
+    animation: none !important;
+    width: auto;
+    flex-wrap: wrap;
+    white-space: normal;
+  }
+
+  .desa-ticker-clone {
+    display: none;
+  }
+}
+

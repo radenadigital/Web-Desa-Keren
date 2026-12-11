@@ -1,0 +1,17 @@
+/*
+Theme Name: Radena Desa
+Theme URI: https://bogorselatan.desa.id
+Author: Radena Digital
+Author URI: https://wa.me/6285811391953
+Description: Tema WordPress Portal Informasi Desa modern bernuansa hijau sawah yang hangat, bersih, dan terpercaya. Dilengkapi Customizer lengkap, hero slider berita, akses cepat, sambutan kepala desa, agenda warga, galeri proyek desa, running text + pop-up WhatsApp, template Hubungi Kami, dan template Data Penduduk.
+Version: 1.0.0
+Requires at least: 6.0
+Tested up to: 6.7
+Requires PHP: 7.4
+License: GNU General Public License v2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+Text Domain: radena-desa
+Tags: government, news, blog, two-columns, right-sidebar, custom-logo, custom-menu, featured-images, accessibility-ready
+*/
+
+/* Gaya utama dimuat melalui assets/css/desa-wp.css via wp_enqueue_style() di functions.php */
