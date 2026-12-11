@@ -165,6 +165,10 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setAuthError(
           `Domain "${host}" belum terdaftar di Authorized Domains Firebase Authentication. Tambahkan domain ini di Firebase Console -> Authentication -> Settings. (Kode: auth/unauthorized-domain)`
         );
+      } else if (code === 'auth/configuration-not-found' || rawMessage.includes('CONFIGURATION_NOT_FOUND')) {
+        setAuthError(
+          'Firebase Authentication belum diaktifkan di proyek ini. Buka Firebase Console -> Authentication -> klik "Get started" -> aktifkan penyedia login Google. (Kode: auth/configuration-not-found)'
+        );
       } else if (code === 'auth/operation-not-allowed') {
         setAuthError(
           'Login Google belum diaktifkan pada proyek Firebase ini. Aktifkan provider Google di Firebase Console -> Authentication -> Sign-in method. (Kode: auth/operation-not-allowed)'

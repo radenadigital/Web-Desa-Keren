@@ -1,10 +1,28 @@
 import { initializeApp } from 'firebase/app';
+import { getAnalytics, isSupported } from 'firebase/analytics';
 import { GoogleAuthProvider, getAuth, signInWithPopup, signOut } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
-import firebaseConfig from '../../firebase-applet-config.json';
+
+const firebaseConfig = {
+  apiKey: 'AIzaSyArUZnbmlINh55tkcHcm0gHqYTbI6VyDk4',
+  authDomain: 'web-desa-80ea4.firebaseapp.com',
+  projectId: 'web-desa-80ea4',
+  storageBucket: 'web-desa-80ea4.firebasestorage.app',
+  messagingSenderId: '193774365937',
+  appId: '1:193774365937:web:f930a26dcb75b5f3134d50',
+  measurementId: 'G-68DZYRRLVF',
+};
 
 const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+if (typeof window !== 'undefined') {
+  void isSupported()
+    .then((supported) => {
+      if (supported) getAnalytics(app);
+    })
+    .catch(() => undefined);
+}
+
+export const db = getFirestore(app);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
