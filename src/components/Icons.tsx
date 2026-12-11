@@ -43,6 +43,7 @@ import {
   RefreshCw,
   ShieldCheck,
   Settings,
+  ExternalLink,
 } from 'lucide-react';
 
 interface IconProps {
@@ -137,6 +138,8 @@ export const DesaIcon: React.FC<IconProps> = ({ name, className = 'desa-ico' }) 
       return <ShieldCheck {...props} />;
     case 'settings':
       return <Settings {...props} />;
+    case 'external-link':
+      return <ExternalLink {...props} />;
     case 'whatsapp':
       return (
         <svg

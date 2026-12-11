@@ -23,6 +23,7 @@ interface PortalContextValue {
   authReady: boolean;
   isAdmin: boolean;
   adminChecking: boolean;
+  signingIn: boolean;
   authError: string | null;
   loginWithGoogle: () => Promise<void>;
   logoutAdmin: () => Promise<void>;
@@ -74,6 +75,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [authReady, setAuthReady] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminChecking, setAdminChecking] = useState(false);
+  const [signingIn, setSigningIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
   const [articles, setArticles] = useState<FirestoreArticle[]>(FALLBACK_ARTICLES);
@@ -135,18 +137,51 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, []);
 
   const loginWithGoogle = useCallback(async () => {
+    if (signingIn) return;
     setAuthError(null);
+    setSigningIn(true);
     try {
       await signInAdminWithGoogle();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Gagal masuk dengan akun Google.';
-      if (msg.includes('popup-closed-by-user')) {
-        setAuthError('Jendela login Google ditutup sebelum selesai.');
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code || '')
+          : '';
+      const rawMessage = err instanceof Error ? err.message : String(err);
+      console.error('Google Sign-In Error:', code || rawMessage, err);
+
+      if (code === 'auth/popup-closed-by-user' || rawMessage.includes('popup-closed-by-user')) {
+        setAuthError('Jendela login Google ditutup sebelum proses masuk selesai. Silakan coba lagi.');
+      } else if (code === 'auth/popup-blocked' || rawMessage.includes('popup-blocked')) {
+        setAuthError(
+          'Pop-up login diblokir oleh browser atau frame pratinjau. Izinkan pop-up di bilah alamat browser, atau klik "Buka di Tab Baru" di bawah. (Kode: auth/popup-blocked)'
+        );
+      } else if (code === 'auth/cancelled-popup-request') {
+        setAuthError(
+          'Permintaan pop-up login sebelumnya terbatalkan. Tunggu sebentar lalu klik masuk satu kali saja. (Kode: auth/cancelled-popup-request)'
+        );
+      } else if (code === 'auth/unauthorized-domain') {
+        const host = typeof window !== 'undefined' ? window.location.hostname : '';
+        setAuthError(
+          `Domain "${host}" belum terdaftar di Authorized Domains Firebase Authentication. Tambahkan domain ini di Firebase Console -> Authentication -> Settings. (Kode: auth/unauthorized-domain)`
+        );
+      } else if (code === 'auth/operation-not-allowed') {
+        setAuthError(
+          'Login Google belum diaktifkan pada proyek Firebase ini. Aktifkan provider Google di Firebase Console -> Authentication -> Sign-in method. (Kode: auth/operation-not-allowed)'
+        );
+      } else if (code === 'auth/network-request-failed') {
+        setAuthError(
+          'Koneksi ke server autentikasi Google gagal. Periksa internet atau nonaktifkan pemblokir skrip/cookie pihak ketiga. (Kode: auth/network-request-failed)'
+        );
       } else {
-        setAuthError('Gagal masuk dengan Google. Pastikan pop-up diizinkan pada browser.');
+        setAuthError(
+          `Gagal masuk dengan Google (${code || 'auth/error'}). Jika dibuka di dalam pratinjau, coba buka aplikasi di Tab Baru atau izinkan pop-up & cookie pihak ketiga.`
+        );
       }
+    } finally {
+      setSigningIn(false);
     }
-  }, []);
+  }, [signingIn]);
 
   const logoutAdmin = useCallback(async () => {
     setAuthError(null);
@@ -160,6 +195,7 @@ export const PortalProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         authReady,
         isAdmin,
         adminChecking,
+        signingIn,
         authError,
         loginWithGoogle,
         logoutAdmin,

@@ -28,7 +28,15 @@ function formatTanggalHariIni(): string {
 
 export default function App() {
   const { user, isAdmin, articles, agendas, albums, settings } = usePortal();
-  const [route, setRoute] = useState<RouteView>({ page: 'home' });
+  const [route, setRoute] = useState<RouteView>(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('admin') === '1' || params.get('page') === 'admin') {
+        return { page: 'admin' };
+      }
+    }
+    return { page: 'home' };
+  });
   const [scrolled, setScrolled] = useState(false);
   const [showBackTop, setShowBackTop] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);

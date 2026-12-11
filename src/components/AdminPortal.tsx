@@ -75,6 +75,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
     authReady,
     isAdmin,
     adminChecking,
+    signingIn,
     authError,
     loginWithGoogle,
     logoutAdmin,
@@ -258,6 +259,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
   }
 
   if (!user) {
+    const isInIframe = typeof window !== 'undefined' && window.self !== window.top;
+    const currentUrl =
+      typeof window !== 'undefined' ? `${window.location.origin}/?admin=1` : '/?admin=1';
+
     return (
       <div className="max-w-[540px] mx-auto my-6 rounded-[12px] border border-[var(--line)] bg-white overflow-hidden">
         <div className="bg-[var(--sawah-dark)] desa-bg-contour-light px-6 py-5 text-white">
@@ -284,21 +289,36 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
           {authError && (
             <div
               role="alert"
-              className="flex items-start gap-2 p-3 rounded-[6px] border border-[var(--genteng)] bg-[#fdf1ef] text-[0.88rem] text-[var(--ink)]"
+              className="flex items-start gap-2.5 p-3.5 rounded-[6px] border border-[var(--genteng)] bg-[#fdf1ef] text-[0.86rem] text-[var(--ink)] leading-relaxed"
             >
               <DesaIcon name="alert-circle" className="w-4 h-4 text-[var(--genteng)] shrink-0 mt-0.5" />
               <span>{authError}</span>
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={() => void loginWithGoogle()}
-            className="w-full inline-flex items-center justify-center gap-2.5 px-5 py-3 rounded-[6px] bg-[var(--sawah)] hover:bg-[var(--sawah-dark)] text-white font-semibold border-0 cursor-pointer transition-colors"
-          >
-            <DesaIcon name="shield" className="w-4 h-4" />
-            <span>Masuk dengan Google</span>
-          </button>
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              disabled={signingIn}
+              onClick={() => void loginWithGoogle()}
+              className="w-full inline-flex items-center justify-center gap-2.5 px-5 py-3 rounded-[6px] bg-[var(--sawah)] hover:bg-[var(--sawah-dark)] disabled:opacity-70 text-white font-semibold border-0 cursor-pointer transition-colors"
+            >
+              <DesaIcon name="shield" className="w-4 h-4" />
+              <span>{signingIn ? 'Membuka jendela login Google...' : 'Masuk dengan Google'}</span>
+            </button>
+
+            {(isInIframe || authError) && (
+              <a
+                href={currentUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[6px] border border-[var(--line)] bg-[var(--kabut)] hover:bg-[#e5ebe3] text-[var(--ink)] text-[0.88rem] font-semibold no-underline transition-colors"
+              >
+                <DesaIcon name="external-link" className="w-4 h-4 text-[var(--sawah)]" />
+                <span>Buka Halaman di Tab Baru (jika pop-up pratinjau diblokir)</span>
+              </a>
+            )}
+          </div>
 
           <div className="pt-3 border-t border-[var(--line)] flex items-center justify-between text-[0.84rem]">
             <span className="text-[var(--ink-soft)]">Akses khusus operator &amp; admin desa</span>
